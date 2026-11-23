@@ -310,12 +310,9 @@ func _add_mutation_completions(current_line: String, cursor: Vector2i) -> void:
 	if mutation_expression == "" and not is_inline_mutation and not is_replacement:
 		return
 
-	# Find the last token (the part being typed)
-	var possible_prompt: String = mutation_expression.reverse()
-	possible_prompt = possible_prompt.substr(0, possible_prompt.find(" "))
-	possible_prompt = possible_prompt.substr(0, possible_prompt.find("("))
-	possible_prompt = possible_prompt.reverse()
-	var segments: PackedStringArray = possible_prompt.split(".")
+	# Find the last token (the part being typed): the chain at the end, a call's arguments passed over, so a chain
+	# completes past a call ("Thing.make(1).next" -> ["Thing", "make()", "next"]).
+	var segments: PackedStringArray = get_chain_segments(mutation_expression)
 	var auto_completes: Array[Dictionary] = []
 
 	if segments.size() == 1:
@@ -360,6 +357,76 @@ func _add_mutation_completions(current_line: String, cursor: Vector2i) -> void:
 			display_text += "()"
 		var insert: String = display_text.substr(auto_complete.prompt.length())
 		add_code_completion_option(CodeEdit.KIND_CLASS, display_text, insert, theme_overrides.text_color, icon)
+
+
+## The chain being typed at the end of an expression, as segments: "a.b(x, y).c" -> ["a", "b()", "c"]. It starts after
+## a space, an operator or an opening bracket that is not closed; a call's arguments (and strings in them) are passed
+## over, so what follows a call completes from what the call returns.
+static func get_chain_segments(expression: String) -> PackedStringArray:
+	var i: int = expression.length() - 1
+	var depth: int = 0
+	while i >= 0:
+		var c: String = expression[i]
+		if c == "\"" or c == "'":
+			if depth == 0:
+				break
+			var start: int = expression.rfind(c, i - 1)
+			if start < 0:
+				break
+			i = start - 1
+			continue
+		if c == ")":
+			depth += 1
+		elif c == "(":
+			if depth == 0:
+				break
+			depth -= 1
+		elif depth == 0 and not (c == "." or c == "_" or c.is_valid_identifier() or c.is_valid_int()):
+			break
+		i -= 1
+	var out: PackedStringArray = []
+	var current: String = ""
+	var quote: String = ""
+	depth = 0
+	for c: String in expression.substr(i + 1):
+		if quote != "":
+			if c == quote:
+				quote = ""
+			continue
+		if depth > 0 and (c == "\"" or c == "'"):
+			quote = c
+			continue
+		if c == "(":
+			if depth == 0:
+				current += "()"
+			depth += 1
+		elif c == ")":
+			depth -= 1
+		elif depth > 0:
+			continue
+		elif c == ".":
+			out.append(current)
+			current = ""
+		else:
+			current += c
+	out.append(current)
+	return out
+
+
+# What a script's method gives back, as a script (its return type's class), or null.
+func _get_script_for_method_return(script: Variant, method_name: String) -> Variant:
+	if not script is Script:
+		return null
+	var methods: Array[Dictionary] = []
+	methods.append_array((script as Script).get_script_method_list())
+	for m: Dictionary in methods:
+		if m.name == method_name:
+			var returns: Dictionary = m.get("return", {})
+			var returns_class: String = returns.get("class_name", "")
+			if returns_class == "":
+				return null
+			return _get_script_for_class_name(returns_class)
+	return null
 
 
 # Find the shortcut that a member name belongs to.
@@ -573,13 +640,13 @@ func _get_members_for_script(script: Variant) -> Array[Dictionary]:
 
 	if script.resource_path.is_empty() or script.resource_path.ends_with(".gd"):
 		for m: Dictionary in script.get_script_method_list():
-			if not m.name.begins_with("@"):
+			if not m.name.begins_with("@") and not m.name.begins_with("_"):
 				members.append({
 					name = m.name,
 					type = "method"
 				})
 		for m: Dictionary in script.get_script_property_list():
-			if not m.name.ends_with(".gd") and not m.name.contains("Built-in"):
+			if not m.name.ends_with(".gd") and not m.name.contains("Built-in") and not m.name.begins_with("_"):
 				members.append({
 					name = m.name,
 					type = "property",
@@ -1069,6 +1136,13 @@ func _resolve_script_for_property_chain(segments: PackedStringArray) -> Variant:
 	for i: int in range(1, segments.size()):
 		var property_name: String = segments[i]
 		var found_property: bool = false
+
+		# A call in the chain ("make()"): go on from what it returns
+		if property_name.ends_with("()"):
+			current_script = _get_script_for_method_return(current_script, property_name.trim_suffix("()"))
+			if current_script == null:
+				return null
+			continue
 
 		# Regular properties
 		for property_info: Dictionary in current_script.get_script_property_list():
