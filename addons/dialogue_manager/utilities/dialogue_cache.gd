@@ -196,7 +196,10 @@ static func get_dependent_paths_for_reimport(on_path: String) -> PackedStringArr
 static func _get_dialogue_files_in_filesystem(path: String = "res://") -> PackedStringArray:
 	var files: PackedStringArray = []
 
-	if DirAccess.dir_exists_absolute(path):
+	# A folder with a .gdignore in it is not part of the project: Godot neither scans nor imports it. What is kept there
+	# (another project's checkout, a plugin's dev clone and its test fixtures) is not this project's dialogue, and its
+	# files would otherwise be added to the translation templates (internationalization/locale/translations_pot_files).
+	if DirAccess.dir_exists_absolute(path) and not FileAccess.file_exists(path.path_join(".gdignore")):
 		var dir: DirAccess = DirAccess.open(path)
 		dir.list_dir_begin()
 		var file_name: String = dir.get_next()
