@@ -1001,6 +1001,10 @@ func _check_case_value(match_value: Variant, data: Dictionary, extra_game_states
 		if already_compared:
 			if resolved_value:
 				return true
+		# A list matches any of the values in it
+		elif resolved_value is Array and not match_value is Array:
+			if match_value in resolved_value:
+				return true
 		else:
 			if match_value == resolved_value:
 				return true

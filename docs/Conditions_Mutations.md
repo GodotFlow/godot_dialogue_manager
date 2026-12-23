@@ -74,6 +74,16 @@ match SomeGlobal.some_property
         Nathan: It was something else.
 ```
 
+A `when` can have several values, separated with commas. A value that is a list matches any of the values in the list:
+
+```
+match SomeGlobal.some_property
+    when 1, 2
+        Nathan: It is 1 or 2.
+    when SomeGlobal.list_of_numbers
+        Nathan: It is one of the numbers in the list.
+```
+
 ### While
 
 You can also start a conditional block with "while". These blocks will loop as long as the condition is true.

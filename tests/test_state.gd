@@ -329,6 +329,24 @@ After")
 	assert(line.text == "After", "Should go to After if nothing matches and no else.")
 
 
+func test_a_list_matches_any_of_its_values() -> void:
+	var resource: DialogueResource = create_resource("
+~ start
+match StateForTests.some_property
+	when [1, 2]
+		One or two.
+	when 3, [4, 5]
+		Three to five.
+	else
+		Something else.
+=> END")
+
+	for pair: Array in [[1, "One or two."], [2, "One or two."], [3, "Three to five."], [5, "Three to five."], [6, "Something else."]]:
+		StateForTests.some_property = pair[0]
+		var line: DialogueLine = await resource.get_next_dialogue_line("start")
+		assert(line.text == pair[1], "%s should match %s" % [pair[0], pair[1]])
+
+
 func test_can_parse_mutations() -> void:
 	var output: DMCompilerResult = compile("
 $> StateForTests.some_property = StateForTests.some_method(-10, \"something\")
