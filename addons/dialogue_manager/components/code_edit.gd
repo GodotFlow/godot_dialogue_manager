@@ -81,6 +81,10 @@ func _ready() -> void:
 	ProjectSettings.settings_changed.connect(_on_project_settings_changed)
 	_on_project_settings_changed()
 
+	# A class added while the editor runs (a new script, a generated one) changes no project setting
+	if Engine.is_editor_hint():
+		EditorInterface.get_resource_filesystem().script_classes_updated.connect(_on_script_classes_updated)
+
 
 func _gui_input(event: InputEvent) -> void:
 	# Handle shortcuts that come from the editor
@@ -1451,6 +1455,11 @@ func open_script(script: Script, line_number: int) -> void:
 #endregion
 
 #region Signals
+
+
+func _on_script_classes_updated() -> void:
+	_member_cache.clear()
+	_on_project_settings_changed()
 
 
 func _on_project_settings_changed() -> void:

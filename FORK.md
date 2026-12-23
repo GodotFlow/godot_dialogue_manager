@@ -8,6 +8,10 @@ Branch `godotflow`, on upstream v4.2.0 (bbf9d2a). What it adds, for the GodotFlo
   passed over -- and a call in it resolves to the class its method returns: `FeelFx.shake_heavy.only(Feel.UI).`
   offers what `only()` returns has. `get_chain_segments("a.b(x).c")` is `["a", "b()", "c"]`.
 - Members whose names start with `_` (private by convention) are not offered.
+- **A class added while the editor runs completes at once** (`components/code_edit.gd`): the list of classes was
+  collected when the editor started and when a project setting changed; a new script (a generated one: a level's names)
+  was missing from completion until a restart. It is collected again on `EditorFileSystem.script_classes_updated`
+  (about 20 ms with 980 classes), and the members remembered for 10 s are dropped then.
 - **A folder with a `.gdignore` is not searched for dialogue** (`utilities/dialogue_cache.gd`
   `_get_dialogue_files_in_filesystem`): the walk skipped only `.godot` and `.tmp`, so another project's checkout kept
   in an ignored folder (a plugin's dev clone and its test fixtures, under GodotFlow's `addons_source/`) had its
