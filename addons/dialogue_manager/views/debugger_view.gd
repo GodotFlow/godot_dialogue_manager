@@ -158,7 +158,7 @@ func _get_resource_and_id(id: String) -> Dictionary:
 			id = uid_and_id[1]
 		}
 	else:
-		var resource: DialogueResource = load("uid://%s" % [uid_and_id[0]])
+		var resource: DialogueResource = DialogueResource.from_reference(uid_and_id[0])
 		return {
 			resource = resource,
 			id = uid_and_id[1]

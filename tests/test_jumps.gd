@@ -138,3 +138,17 @@ Nathan: The other one.
 	line = await resource.get_next_dialogue_line(line.next_id)
 	line = await resource.get_next_dialogue_line(line.next_id)
 	assert(line.text == "The other one.", "Should be at the other cue.")
+
+
+func test_a_jump_into_a_file_that_had_no_uid_when_compiled() -> void:
+	# (a new file imported together with the one that imports it: the reference holds its path)
+	var snippets: DialogueResource = load("res://tests/snippets.dialogue")
+	var uid: String = ResourceUID.path_to_uid("res://tests/snippets.dialogue").replace("uid://", "")
+	for file: String in [uid, "res://tests/snippets.dialogue"]:
+		var resource: DialogueResource = create_resource("
+~ start
+=> start")
+		resource.lines["2"].next_id = "%s@%s" % [file, snippets.cues["snippet"]]
+
+		var line: DialogueLine = await resource.get_next_dialogue_line("start")
+		assert(line != null and line.text == "This is a snippet.", "Jump by %s should land in the other file." % file)

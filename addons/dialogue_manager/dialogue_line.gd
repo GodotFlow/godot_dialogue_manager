@@ -81,7 +81,7 @@ func refresh() -> void:
 		push_warning(DMConstants.translate("Cannot refresh dialogue line because its ID is missing a resource UID."))
 		return
 
-	var resource: DialogueResource = load("uid://%s" % id.split("@")[0])
+	var resource: DialogueResource = DialogueResource.from_reference(id.split("@")[0])
 	var next_dialogue_line: DialogueLine = await resource.get_next_dialogue_line(next_id, extra_game_states)
 	type = next_dialogue_line.type
 	next_id = next_dialogue_line.next_id
@@ -105,7 +105,7 @@ func refresh() -> void:
 static func new_from_serialized(serialized_data: String, extra_game_states_: Array = []) -> DialogueLine:
 	var bits: PackedStringArray = serialized_data.split("=>")
 	var id_bits: PackedStringArray = bits[0].split("@")
-	var resource: DialogueResource = load("uid://%s" % id_bits[0])
+	var resource: DialogueResource = DialogueResource.from_reference(id_bits[0])
 	var line: DialogueLine = await resource.get_next_dialogue_line(id_bits[1], extra_game_states_)
 	line.next_id = bits[1]
 	return line

@@ -210,7 +210,7 @@ func get_line(resource: DialogueResource, key: String, extra_game_states: Array)
 	if "@" in key:
 		var bits: PackedStringArray = key.split("@")
 		if bits[0] != _get_resource_uid(resource):
-			resource = load("uid://" + bits[0])
+			resource = DialogueResource.from_reference(bits[0])
 		key = bits[1]
 
 	# Key is blank so just use the first cue (or start of file)
@@ -238,7 +238,7 @@ func get_line(resource: DialogueResource, key: String, extra_game_states: Array)
 		if "@" in key:
 			var bits: PackedStringArray = key.split("@")
 			if bits[0] != _get_resource_uid(resource):
-				resource = load("uid://" + bits[0])
+				resource = DialogueResource.from_reference(bits[0])
 			key = bits[1]
 
 	if key in resource.cues.values():
@@ -336,7 +336,7 @@ func get_line(resource: DialogueResource, key: String, extra_game_states: Array)
 		var next_id: String = data.next_id
 		if "@" in next_id:
 			var bits: PackedStringArray = data.next_id.split("@")
-			resource = load("uid://" + bits[0])
+			resource = DialogueResource.from_reference(bits[0])
 			next_id = bits[1]
 
 		# If the cue isn't in this resource it might be back in the original one
@@ -386,7 +386,7 @@ func get_line(resource: DialogueResource, key: String, extra_game_states: Array)
 			if "@" in return_to_id:
 				var bits: PackedStringArray = return_to_id.split("@")
 				if bits[0] != _get_resource_uid(resource):
-					next_line_resource = load("uid://" + bits[0])
+					next_line_resource = DialogueResource.from_reference(bits[0])
 				return_to_id = bits[1]
 			next_line = next_line_resource.lines.get(return_to_id)
 

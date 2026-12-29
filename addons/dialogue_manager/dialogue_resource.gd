@@ -21,6 +21,12 @@ class_name DialogueResource extends Resource
 @export var lines: Dictionary = {}
 
 
+## Load the file that a line reference ([code]file@line[/code]) names. The file part is a UID without its
+## [code]uid://[/code], or a path: a file that was still new when the one importing it was compiled had no UID yet.
+static func from_reference(file: String) -> DialogueResource:
+	return load(file if "://" in file else "uid://" + file)
+
+
 ## Get the next printable line of dialogue, starting from a referenced line ([code]cue[/code] can
 ## be a cues string or a stringified line number). Runs any mutations along the way and then returns
 ## the first dialogue line encountered.
