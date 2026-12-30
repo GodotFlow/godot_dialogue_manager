@@ -36,6 +36,9 @@ signal bridge_mutated(call_index: int)
 ## The list of globals that dialogue can query
 var game_states: Array = []
 
+# Set by a mutation that has to be waited for (see `wait_for_this_mutation`).
+var _mutation_asks_to_wait: bool = false
+
 # Any known state contexts in the current tree.
 var _registered_contexts: Dictionary[String, Node] = {}
 
@@ -184,7 +187,8 @@ func _get_next_dialogue_line(resource: DialogueResource, key: String = "", extra
 			DMConstants.MutationBehaviour.Wait:
 				await _mutate(dialogue_line.mutation, dialogue_line.extra_game_states)
 			DMConstants.MutationBehaviour.DoNotWait:
-				_mutate(dialogue_line.mutation, dialogue_line.extra_game_states)
+				if await _mutate_in_passing(dialogue_line.mutation, dialogue_line.extra_game_states):
+					mutation_behaviour = DMConstants.MutationBehaviour.Wait
 			DMConstants.MutationBehaviour.Skip:
 				pass
 		if actual_next_id in [DMConstants.ID_END_CONVERSATION, DMConstants.ID_NULL, null]:
@@ -1046,6 +1050,39 @@ func _mutate(mutation: Dictionary, extra_game_states: Array, is_inline_mutation:
 
 	# Wait one frame to give the dialogue handler a chance to yield
 	await Engine.get_main_loop().process_frame
+
+
+## Call this in a mutation, before its first [code]await[/code]: the dialogue waits for it to finish (and for the
+## mutations after it, up to the next line) even when the line is got with [code]MutationBehaviour.DoNotWait[/code], as a
+## game does while it fast-forwards. It is for what the player has to do and the next lines read the result of: a shop, a
+## map, a name to type.
+func wait_for_this_mutation() -> void:
+	_mutation_asks_to_wait = true
+
+
+# Run a mutation without waiting for it, unless it asks for that (see `wait_for_this_mutation`). Returns whether it asked.
+func _mutate_in_passing(mutation: Dictionary, extra_game_states: Array) -> bool:
+	_mutation_asks_to_wait = false
+	var run: MutationRun = MutationRun.new()
+	run.start(_mutate.bind(mutation, extra_game_states))
+	if not _mutation_asks_to_wait:
+		return false
+	_mutation_asks_to_wait = false
+	if not run.is_finished:
+		await run.finished
+	return true
+
+
+# A mutation on its way.
+class MutationRun extends RefCounted:
+	signal finished()
+
+	var is_finished: bool = false
+
+	func start(mutate: Callable) -> void:
+		await mutate.call()
+		is_finished = true
+		finished.emit()
 
 
 # Wait for a given action

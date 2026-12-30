@@ -25,3 +25,7 @@ Branch `godotflow`, on upstream v4.2.0 (bbf9d2a). What it adds, for the GodotFlo
   `=> alias/cue` was stored as `res://file.dialogue@line`. Loading `uid://res://...` failed ("Invalid UID") and the
   dialogue stopped, until the importing file was saved again. A path is now loaded as a path. `tests/test_jumps.gd`
   `test_a_jump_into_a_file_that_had_no_uid_when_compiled`.
+- **A mutation can ask to be waited for** (`dialogue_manager.gd` `wait_for_this_mutation`): a game that fast-forwards gets
+  its lines with `MutationBehaviour.DoNotWait`, and a `do` that opens a shop or a map was passed by, the next `if` reading
+  a result that was not there yet. Such a mutation calls `DialogueManager.wait_for_this_mutation()` before its first
+  `await`. `tests/test_state.gd` `test_a_mutation_can_ask_to_be_waited_for`.

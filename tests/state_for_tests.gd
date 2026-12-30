@@ -31,6 +31,12 @@ func long_mutation() -> void:
 	await get_tree().create_timer(0.5).timeout
 
 
+func mutation_to_wait_for() -> void:
+	DialogueManager.wait_for_this_mutation()
+	await get_tree().create_timer(0.3).timeout
+	some_property = 5
+
+
 func typed_array_method(numbers: Array[int], strings: Array[String], dictionaries: Array) -> String:
 	return str(numbers) + str(strings) + str(dictionaries)
 

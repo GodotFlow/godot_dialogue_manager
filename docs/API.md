@@ -40,6 +40,10 @@ You can specify `mutation_behaviour` to be one of the values provided in the `Di
 > [!NOTE]
 > The example balloon only supports `Wait`.
 
+#### `func wait_for_this_mutation() -> void`
+
+Call it in a mutation, before its first `await`: the dialogue waits for that mutation to finish (and for the mutations after it, up to the next line) even when the line is got with `DoNotWait`. It is for what the player has to do and the next lines read the result of: a shop, a map, a name to type.
+
 #### `func show_example_dialogue_balloon(resource: DialogueResource, cue: String = "", extra_game_states: Array = []) -> CanvasLayer`
 
 Opens the example balloon.

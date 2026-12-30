@@ -398,6 +398,46 @@ Nathan: Done.")
 	assert(duration < 0.1, "Mutation should not take any time.")
 
 
+func test_a_mutation_can_ask_to_be_waited_for() -> void:
+	var resource: DialogueResource = create_resource("
+~ start
+$> StateForTests.mutation_to_wait_for()
+if StateForTests.some_property == 5
+	Nathan: It was waited for.
+else
+	Nathan: It was passed by.
+$> StateForTests.long_mutation()
+Nathan: Not waited for.
+$> StateForTests.mutation_to_wait_for()
+$> StateForTests.long_mutation()
+Nathan: Waited for, after one that asked.
+$>> StateForTests.mutation_to_wait_for()
+Nathan: Told not to wait.")
+
+	StateForTests.some_property = 0
+
+	var line: DialogueLine = await resource.get_next_dialogue_line("start", [], DMConstants.MutationBehaviour.DoNotWait)
+	assert(line.text == "It was waited for.", "Should have read what the mutation left behind.")
+
+	var started_at: float = Time.get_unix_time_from_system()
+	line = await resource.get_next_dialogue_line(line.next_id, [], DMConstants.MutationBehaviour.DoNotWait)
+	var duration: float = Time.get_unix_time_from_system() - started_at
+	assert(line.text == "Not waited for.", "Should match text.")
+	assert(duration < 0.1, "A mutation that does not ask should not be waited for.")
+
+	started_at = Time.get_unix_time_from_system()
+	line = await resource.get_next_dialogue_line(line.next_id, [], DMConstants.MutationBehaviour.DoNotWait)
+	duration = Time.get_unix_time_from_system() - started_at
+	assert(line.text == "Waited for, after one that asked.", "Should match text.")
+	assert(duration > 0.7, "The one after it should be waited for too.")
+
+	started_at = Time.get_unix_time_from_system()
+	line = await resource.get_next_dialogue_line(line.next_id, [], DMConstants.MutationBehaviour.DoNotWait)
+	duration = Time.get_unix_time_from_system() - started_at
+	assert(line.text == "Told not to wait.", "Should match text.")
+	assert(duration < 0.2, "The script's own word not to wait goes first.")
+
+
 func test_can_run_non_blocking_inline_mutations() -> void:
 	var resource: DialogueResource = create_resource("
 ~ start
